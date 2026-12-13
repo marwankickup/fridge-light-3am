@@ -28,11 +28,44 @@ function characterCount(text: string): number {
   return [...text].length;
 }
 
+// A testimony with a missing element is no testimony at all: the court
+// (and the breakfast table) needs the leftover, the excuse, the blame,
+// the witness and the turn, each present and cleanly stated.
+function validateTestimony(): void {
+  const required: Array<[string, string]> = [
+    ["leftover", testimony.leftover],
+    ["excuse", testimony.excuse],
+    ["blame", testimony.blame],
+    ["witness", testimony.witness],
+    ["turn", testimony.turn],
+  ];
+  for (const [name, part] of required) {
+    if (part.trim() === "") {
+      throw new Error(`testimony is missing its ${name}`);
+    }
+    if (part !== part.trim() || part.includes("  ")) {
+      throw new Error(`testimony ${name} has stray whitespace: ${JSON.stringify(part)}`);
+    }
+  }
+  if (!testimony.excuse.startsWith("'") || !testimony.excuse.endsWith("'")) {
+    throw new Error("the excuse must be quoted as mumbled");
+  }
+}
+
 function main(): void {
+  validateTestimony();
   const line = composeLine();
   const count = characterCount(line);
-  if (count < 1 || count > 160 || line.trim() === "") {
-    throw new Error(`testimony must be 1-160 characters, got ${count}`);
+  if (count < 1 || count > 160) {
+    throw new Error(`testimony must be 1-160 characters, got ${count} (limit 160)`);
+  }
+  if (line !== line.trim() || line.includes("  ") || line.includes("\n")) {
+    throw new Error("testimony must be one clean line, no stray whitespace");
+  }
+
+  if (process.argv.includes("--check")) {
+    console.log(`${line}\n(${count} characters)`);
+    return;
   }
 
   const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
